@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>exhibit-reco</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Arial, sans-serif; margin: 24px; }
+      .container { max-width: 980px; margin: 0 auto; }
+      .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin: 12px 0; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+      label { font-size: 12px; color: #374151; display: block; margin-bottom: 6px; }
+      select, input { padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; min-width: 280px; }
+      button { padding: 10px 14px; border-radius: 10px; border: 0; background: #111827; color: white; cursor: pointer; }
+      button:hover { opacity: 0.9; }
+      .muted { color: #6b7280; font-size: 12px; }
+      .error { color: #b91c1c; white-space: pre-wrap; }
+      .score { font-variant-numeric: tabular-nums; }
+      .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #f3f4f6; font-size: 12px; margin-right: 6px; margin-top: 6px; }
+      .title { font-weight: 650; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>과거 전시로 현재 전시 추천</h2>
+      <div class="muted">
+        {% if meta %}
+          past={{meta.past_count}} ({{meta.past_file}}) · current={{meta.current_count}} ({{meta.current_file}})
+        {% else %}
+          data/ 폴더에 CSV/XLSX를 넣어주세요.
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <form method="get" action="/">
+          <div class="row">
+            <div>
+              <label>과거 전시 선택</label>
+              <select name="past_id" required>
+                <option value="" {% if not past_id %}selected{% endif %}>선택…</option>
+                {% for p in past_list %}
+                  <option value="{{p.id}}" {% if past_id == p.id %}selected{% endif %}>{{p.title}} (id={{p.id}})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>추천 개수 (1~100)</label>
+              <input name="k" type="number" min="1" max="100" value="{{k}}" />
+            </div>
+            <div>
+              <button type="submit">추천 보기</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      {% if error %}
+        <div class="card">
+          <div class="title">오류</div>
+          <div class="error">{{error}}</div>
+          <div class="muted" style="margin-top:8px;">
+            힌트: `data/` 폴더에 CSV/XLSX 2개를 넣고, 파일명에 '과거'/'past', '현재'/'current'가 포함되게 해주세요.
+          </div>
+        </div>
+      {% endif %}
+
+      {% if reco_list %}
+        <div class="card">
+          <div class="title">추천 결과</div>
+          <div class="muted">점수는 키워드 TF‑IDF 코사인 유사도입니다.</div>
+          <ol>
+            {% for r in reco_list %}
+              <li style="margin: 12px 0;">
+                <div class="title">{{r.title}}</div>
+                <div class="muted">
+                  id={{r.id}}
+                  {% if r.group %} · group={{r.group}}{% endif %}
+                  · score=<span class="score">{{"%.4f"|format(r.score)}}</span>
+                </div>
+                <div>
+                  {% for kw in r.keywords[:20] %}
+                    <span class="pill">{{kw}}</span>
+                  {% endfor %}
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
+
+      <div class="muted">
+        API: <code>/api/past</code>, <code>/api/recommend?past_id=...&k=10</code>, <code>/health</code>
+      </div>
+    </div>
+  </body>
+</html>
+
