@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import asdict
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .reco import RecoIndex, build_index, default_data_dir, recommend
@@ -32,6 +31,7 @@ def _get_index() -> RecoIndex:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, past_id: str | None = None, k: int = 10) -> Any:
+    k = max(1, min(int(k), 10))
     past_list = []
     reco_list = []
     error = None
@@ -77,7 +77,6 @@ def api_past() -> Any:
             "id": e.id,
             "title": e.title,
             "keywords": list(e.keywords),
-            "group": e.group,
             "genres": list(e.genres),
         }
         for e in index.past
@@ -85,7 +84,7 @@ def api_past() -> Any:
 
 
 @app.get("/api/recommend")
-def api_recommend(past_id: str = Query(...), k: int = Query(10, ge=1, le=100)) -> Any:
+def api_recommend(past_id: str = Query(...), k: int = Query(10, ge=1, le=10)) -> Any:
     try:
         index = _get_index()
         return recommend(index, past_id=past_id, k=k)

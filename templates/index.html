@@ -5,24 +5,98 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>exhibit-reco</title>
     <style>
-      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Arial, sans-serif; margin: 24px; }
-      .container { max-width: 980px; margin: 0 auto; }
-      .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin: 12px 0; }
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --primary: #2563eb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .container { max-width: 1100px; margin: 0 auto; padding: 28px 18px 40px; }
+      .hero { margin-bottom: 16px; }
+      .hero h2 { margin: 0; font-size: 24px; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        margin: 12px 0;
+      }
       .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
-      label { font-size: 12px; color: #374151; display: block; margin-bottom: 6px; }
-      select, input { padding: 10px; border-radius: 10px; border: 1px solid #d1d5db; min-width: 280px; }
-      button { padding: 10px 14px; border-radius: 10px; border: 0; background: #111827; color: white; cursor: pointer; }
-      button:hover { opacity: 0.9; }
-      .muted { color: #6b7280; font-size: 12px; }
-      .error { color: #b91c1c; white-space: pre-wrap; }
-      .score { font-variant-numeric: tabular-nums; }
-      .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #f3f4f6; font-size: 12px; margin-right: 6px; margin-top: 6px; }
-      .title { font-weight: 650; }
+      label { font-size: 12px; color: #334155; display: block; margin-bottom: 6px; font-weight: 600; }
+      select, input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        min-width: 280px;
+        background: #fff;
+      }
+      .btn {
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-primary { background: var(--primary); color: white; }
+      .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; }
+      .btn:hover { opacity: 0.92; }
+      .error {
+        color: #b91c1c;
+        white-space: pre-wrap;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .reco-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 12px;
+      }
+      .reco-card {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+        background: #fff;
+      }
+      .reco-title { font-weight: 700; margin-bottom: 6px; }
+      .chip {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-top: 6px;
+      }
+      .score-detail {
+        margin-top: 8px;
+        padding: 8px 10px;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        display: none;
+        font-size: 12px;
+      }
+      .score-detail.open { display: block; }
+      .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
     </style>
   </head>
   <body>
     <div class="container">
-      <h2>과거 전시로 현재 전시 추천</h2>
+      <div class="hero">
+      <h2>전시 추천</h2>
       <div class="muted">
         {% if meta %}
           past={{meta.past_count}} ({{meta.past_file}}) · current={{meta.current_count}} ({{meta.current_file}})
@@ -30,8 +104,9 @@
           data/ 폴더에 CSV/XLSX를 넣어주세요.
         {% endif %}
       </div>
+      </div>
 
-      <div class="card">
+      <div class="panel">
         <form method="get" action="/">
           <div class="row">
             <div>
@@ -44,19 +119,19 @@
               </select>
             </div>
             <div>
-              <label>추천 개수 (1~100)</label>
-              <input name="k" type="number" min="1" max="100" value="{{k}}" />
+              <label>추천 개수 (1~10)</label>
+              <input name="k" type="number" min="1" max="10" value="{{k}}" />
             </div>
             <div>
-              <button type="submit">추천 보기</button>
+              <button type="submit" class="btn btn-primary">추천 보기</button>
             </div>
           </div>
         </form>
       </div>
 
       {% if error %}
-        <div class="card">
-          <div class="title">오류</div>
+        <div class="panel">
+          <div style="font-weight:700; margin-bottom:8px;">오류</div>
           <div class="error">{{error}}</div>
           <div class="muted" style="margin-top:8px;">
             힌트: `data/` 폴더에 CSV/XLSX 2개를 넣고, 파일명에 '과거'/'past', '현재'/'current'가 포함되게 해주세요.
@@ -65,36 +140,42 @@
       {% endif %}
 
       {% if reco_list %}
-        <div class="card">
-          <div class="title">추천 결과</div>
-          <div class="muted">최종점수 = TF‑IDF + 장르 일치 + 그룹 일치 혼합 점수입니다.</div>
-          <ol>
+        <div class="panel">
+          <div class="toolbar">
+            <div style="font-weight:700;">추천 결과</div>
+            <button type="button" class="btn btn-outline" id="toggle-all-score">점수 모두 보기/숨기기</button>
+          </div>
+          <div class="reco-grid">
             {% for r in reco_list %}
-              <li style="margin: 12px 0;">
-                <div class="title">{{r.title}}</div>
-                <div class="muted">
-                  id={{r.id}}
-                  {% if r.group %} · group={{r.group}}{% endif %}
-                  · score=<span class="score">{{"%.4f"|format(r.score)}}</span>
-                  · tfidf={{"%.4f"|format(r.base_score)}}
-                  · genre={{"%.1f"|format(r.genre_score)}}
-                  · group={{"%.1f"|format(r.group_score)}}
+              <div class="reco-card">
+                <div class="reco-title">{{ loop.index }}. {{r.title}}</div>
+                <div class="muted">id={{r.id}}</div>
+                {% if r.genres %}
+                <div class="muted" style="margin-top:6px;">
+                  장르: {{ r.genres|join(", ") }}
                 </div>
+                {% endif %}
                 {% if r.genres %}
                 <div>
                   {% for g in r.genres %}
-                    <span class="pill">genre: {{g}}</span>
+                    <span class="chip">{{g}}</span>
                   {% endfor %}
                 </div>
                 {% endif %}
-                <div>
+                <div style="margin-top:6px;">
                   {% for kw in r.keywords[:20] %}
-                    <span class="pill">{{kw}}</span>
+                    <span class="chip">{{kw}}</span>
                   {% endfor %}
                 </div>
-              </li>
+                <div style="margin-top:10px;">
+                  <button type="button" class="btn btn-outline score-toggle">점수 보기</button>
+                </div>
+                <div class="score-detail">
+                  최종점수={{"%.4f"|format(r.score)}} · TF-IDF={{"%.4f"|format(r.base_score)}} · 장르일치={{"%.1f"|format(r.genre_score)}}
+                </div>
+              </div>
             {% endfor %}
-          </ol>
+          </div>
         </div>
       {% endif %}
 
@@ -102,6 +183,27 @@
         API: <code>/api/past</code>, <code>/api/recommend?past_id=...&k=10</code>, <code>/health</code>
       </div>
     </div>
+    <script>
+      const toggleButtons = document.querySelectorAll(".score-toggle");
+      for (const btn of toggleButtons) {
+        btn.addEventListener("click", () => {
+          const detail = btn.parentElement?.nextElementSibling;
+          if (!detail) return;
+          detail.classList.toggle("open");
+          btn.textContent = detail.classList.contains("open") ? "점수 숨기기" : "점수 보기";
+        });
+      }
+
+      const toggleAllBtn = document.getElementById("toggle-all-score");
+      if (toggleAllBtn) {
+        toggleAllBtn.addEventListener("click", () => {
+          const details = document.querySelectorAll(".score-detail");
+          const shouldOpen = [...details].some((d) => !d.classList.contains("open"));
+          for (const d of details) d.classList.toggle("open", shouldOpen);
+          for (const b of toggleButtons) b.textContent = shouldOpen ? "점수 숨기기" : "점수 보기";
+        });
+      }
+    </script>
   </body>
 </html>
 

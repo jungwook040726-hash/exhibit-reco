@@ -22,7 +22,6 @@ KEYWORDS_COL_CANDIDATES = [
     "키워드",
     "tag",
 ]
-GROUP_COL_CANDIDATES = ["group", "cluster", "그룹", "group_id", "cluster_id"]
 GENRE_COL_CANDIDATES = ["genres", "genre", "장르", "대분류", "category"]
 ID_COL_CANDIDATES = ["id", "exhibit_id", "exhibition_id", "전시id", "전시ID"]
 SUPPORTED_DATA_EXTS = (".csv", ".xlsx", ".xls")
@@ -60,12 +59,25 @@ def parse_keywords(value: Any) -> list[str]:
     return out
 
 
+def parse_genres(value: Any) -> list[str]:
+    # genres는 "시대/성격" 같은 표현을 하나의 장르로 취급해야 하므로 분해하지 않는다.
+    if value is None:
+        return []
+    if isinstance(value, float) and (math.isnan(value)):
+        return []
+    if isinstance(value, (list, tuple, set)):
+        return [str(x).strip() for x in value if str(x).strip()]
+    s = str(value).strip()
+    if not s:
+        return []
+    return [s]
+
+
 @dataclass(frozen=True)
 class Exhibit:
     id: str
     title: str
     keywords: tuple[str, ...]
-    group: str | None
     genres: tuple[str, ...]
     raw: dict[str, Any]
 
@@ -83,7 +95,6 @@ def load_exhibits(file_path: Path) -> list[Exhibit]:
     df = _read_table(file_path)
     title_col = _first_existing_col(df, TITLE_COL_CANDIDATES)
     kw_col = _first_existing_col(df, KEYWORDS_COL_CANDIDATES)
-    grp_col = _first_existing_col(df, GROUP_COL_CANDIDATES)
     genre_col = _first_existing_col(df, GENRE_COL_CANDIDATES)
     id_col = _first_existing_col(df, ID_COL_CANDIDATES)
 
@@ -98,13 +109,8 @@ def load_exhibits(file_path: Path) -> list[Exhibit]:
         exhibit_id = str(raw.get(id_col) if id_col else idx)
         title = str(raw.get(title_col, "")).strip()
         keywords = tuple(parse_keywords(raw.get(kw_col))) if kw_col is not None else tuple(parse_keywords(raw.get(genre_col)))
-        group = None
-        if grp_col is not None:
-            g = raw.get(grp_col)
-            if g is not None and not (isinstance(g, float) and math.isnan(g)):
-                group = str(g).strip() or None
-        genres = tuple(parse_keywords(raw.get(genre_col))) if genre_col is not None else tuple()
-        exhibits.append(Exhibit(id=exhibit_id, title=title, keywords=keywords, group=group, genres=genres, raw=raw))
+        genres = tuple(parse_genres(raw.get(genre_col))) if genre_col is not None else tuple()
+        exhibits.append(Exhibit(id=exhibit_id, title=title, keywords=keywords, genres=genres, raw=raw))
     return exhibits
 
 
@@ -225,21 +231,20 @@ def recommend(index: RecoIndex, past_id: str, k: int = 10) -> list[dict[str, Any
     past_genres = _norm_set(past_item.genres)
     past_keywords = _norm_set(past_item.keywords)
 
-    scored: list[tuple[Exhibit, float, float, float, float]] = []
+    scored: list[tuple[Exhibit, float, float, float]] = []
     for e, base_sim in zip(index.current, sims):
         genre_overlap = past_genres & _norm_set(e.genres)
         genre_score = 1.0 if genre_overlap else 0.0
-        group_score = 1.0 if (past_item.group and e.group and str(past_item.group) == str(e.group)) else 0.0
         keyword_jaccard = _jaccard(past_keywords, e.keywords)
 
-        # TF-IDF + 장르 + 그룹 + 키워드 교집합(Jaccard) 혼합 점수
-        final_score = (0.55 * float(base_sim)) + (0.30 * genre_score) + (0.10 * group_score) + (0.05 * keyword_jaccard)
-        scored.append((e, final_score, float(base_sim), genre_score, group_score))
+        # TF-IDF + 장르 + 키워드 교집합(Jaccard) 혼합 점수
+        final_score = (0.65 * float(base_sim)) + (0.30 * genre_score) + (0.05 * keyword_jaccard)
+        scored.append((e, final_score, float(base_sim), genre_score))
 
     scored.sort(key=lambda x: (x[1], x[2]), reverse=True)
 
     out: list[dict[str, Any]] = []
-    for e, score, base_score, genre_score, group_score in scored[: max(1, int(k))]:
+    for e, score, base_score, genre_score in scored[: max(1, min(int(k), 10))]:
         out.append(
             {
                 "id": e.id,
@@ -247,9 +252,7 @@ def recommend(index: RecoIndex, past_id: str, k: int = 10) -> list[dict[str, Any
                 "score": float(score),
                 "base_score": float(base_score),
                 "genre_score": float(genre_score),
-                "group_score": float(group_score),
                 "keywords": list(e.keywords),
-                "group": e.group,
                 "genres": list(e.genres),
             }
         )
