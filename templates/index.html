@@ -67,7 +67,7 @@
       {% if reco_list %}
         <div class="card">
           <div class="title">추천 결과</div>
-          <div class="muted">점수는 키워드 TF‑IDF 코사인 유사도입니다.</div>
+          <div class="muted">최종점수 = TF‑IDF + 장르 일치 + 그룹 일치 혼합 점수입니다.</div>
           <ol>
             {% for r in reco_list %}
               <li style="margin: 12px 0;">
@@ -76,7 +76,17 @@
                   id={{r.id}}
                   {% if r.group %} · group={{r.group}}{% endif %}
                   · score=<span class="score">{{"%.4f"|format(r.score)}}</span>
+                  · tfidf={{"%.4f"|format(r.base_score)}}
+                  · genre={{"%.1f"|format(r.genre_score)}}
+                  · group={{"%.1f"|format(r.group_score)}}
                 </div>
+                {% if r.genres %}
+                <div>
+                  {% for g in r.genres %}
+                    <span class="pill">genre: {{g}}</span>
+                  {% endfor %}
+                </div>
+                {% endif %}
                 <div>
                   {% for kw in r.keywords[:20] %}
                     <span class="pill">{{kw}}</span>

@@ -72,7 +72,16 @@ def api_past() -> Any:
         index = _get_index()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-    return [{"id": e.id, "title": e.title, "keywords": list(e.keywords), "group": e.group} for e in index.past]
+    return [
+        {
+            "id": e.id,
+            "title": e.title,
+            "keywords": list(e.keywords),
+            "group": e.group,
+            "genres": list(e.genres),
+        }
+        for e in index.past
+    ]
 
 
 @app.get("/api/recommend")
